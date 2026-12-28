@@ -14,13 +14,12 @@ flowchart LR
   FE -->|"Loads once & caches"| Assets["/models/*.onnx + /ort/*.wasm\n(copied from backend/models/)"]
   FE -->|"On-Device Inference\n(WebGPU / WASM + 60 FPS Lerp)"| Canvas["Live Camera Canvas\nBoxes + Label · %"]
 
-  Client["API Clients"] -->|"/api/health · /api/models · /api/detect"| Bridge["api/index.py\n(Vercel Python Function)"]
-  Bridge --> BE["FastAPI + onnxruntime CPU\n(backend/app/)"]
+  Client["API Clients"] -->|"/api/health · /api/models · /api/detect"| BE["FastAPI + onnxruntime CPU\n(backend/app.main:app)"]
   BE --> Models["backend/models/\nSingle Source of Truth"]
 ```
 
 - **Why live camera runs on-device:** Running `onnxruntime-web` inside the browser delivers low-latency FPS on both PC and mobile, keeps video frames private on the user's device, and avoids serverless cold starts or per-frame upload lag.
-- **Why `backend/models/` is the single source of truth:** `vite.config.ts` serves `backend/models/` at `/models/*` in local dev and copies them into `frontend/dist/models/` during `vite build`. `api/index.py` reuses the exact same `backend/models/` directory for `/api/*`.
+- **Why `backend/models/` is the single source of truth:** `vite.config.ts` serves `backend/models/` at `/models/*` in local dev and copies them into `frontend/dist/models/` during `vite build`. The `backend` Vercel service reads the exact same `backend/models/` directory for `/api/*`.
 
 ---
 
@@ -60,8 +59,6 @@ Both models are stored **once** in `backend/models/` (~29.4 MB total):
 
 ```text
 GestureFlow/
-├── api/
-│   └── index.py               # Vercel Python serverless entrypoint (bridges to backend/app)
 ├── backend/
 │   ├── models/                # SINGLE source of truth: .onnx files + coco80.json + hagrid18.json
 │   ├── app/
@@ -88,8 +85,7 @@ GestureFlow/
 │   ├── package.json
 │   └── vite.config.ts         # Serves & copies ../backend/models/ and ORT WASM assets
 ├── .gitignore
-├── requirements.txt           # Points to backend/requirements.txt for Vercel Python
-├── vercel.json                # Builds frontend + routes /api/* to api/index.py
+├── vercel.json                # Native Vercel Services config (frontend + backend)
 └── README.md
 ```
 
@@ -127,8 +123,9 @@ Open `http://localhost:5173`. Vite automatically serves `/models/*` straight fro
 
 ### Backend (FastAPI)
 ```bash
+cd backend
 pip install -r requirements.txt
-uvicorn api.index:app --reload --port 8000
+uvicorn app.main:app --reload --port 8000
 ```
 - Health check: `http://localhost:8000/api/health`
 - Interactive Swagger docs: `http://localhost:8000/docs`
@@ -137,13 +134,14 @@ uvicorn api.index:app --reload --port 8000
 
 ---
 
-## Deploy on Vercel (Frontend + Backend Together)
+## Deploy on Vercel (Services: Frontend + Backend Together)
 
 1. Push this repository to GitHub (`backend/models/*.onnx` are tracked, ~29.4 MB total).
 2. In **Vercel**, choose **Add New → Project** and import your GitHub repository.
 3. Keep **Root Directory** at the **repository root (`.`)**.
-   - [vercel.json](vercel.json) runs `npm --prefix frontend install` + `npm --prefix frontend run build` → `frontend/dist`, bundles `backend/**` into `api/index.py`, routes `/api/*` to Python, and serves SPA routes + `.wasm` MIME headers.
-   - [requirements.txt](requirements.txt) installs `backend/requirements.txt` for Vercel's Python runtime.
+   - [vercel.json](vercel.json) defines two native **Vercel Services**:
+     - `frontend` (`root: "frontend"`, `framework: "vite"`) → public at `/(.*)`
+     - `backend` (`root: "backend"`, `framework: "fastapi"`, `entrypoint: "app.main:app"`) → public at `/api/(.*)`
 4. *(If Vercel reports a function bundle size limit)* add environment variable **`VERCEL_SUPPORT_LARGE_FUNCTIONS=1`** in Project Settings and redeploy.
 5. Click **Deploy**. Vercel automatically provides **HTTPS**, enabling live camera access on Android Chrome and iOS Safari.
 
