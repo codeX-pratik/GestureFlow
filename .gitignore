@@ -1,0 +1,39 @@
+# Dependencies
+node_modules/
+frontend/node_modules/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Builds
+frontend/dist/
+frontend/dist-ssr/
+*.tsbuildinfo
+*.local
+
+# Env files
+.env
+.env.*
+!.env.example
+
+# Model binaries
+# Single source of truth lives in backend/models/ (tracked for zero-config Vercel deploys, ~29.4 MB total).
+*.pt
+*.onnx
+*.onnx.data
+!backend/models/.gitkeep
+!backend/models/yolo11n.onnx
+!backend/models/yolox_tiny_hagrid_fixed384.onnx
+
+# Generated ORT runtime copies
+frontend/public/ort/
+
+# OS / Editor / Local planning docs
+docs/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.superpowers/
