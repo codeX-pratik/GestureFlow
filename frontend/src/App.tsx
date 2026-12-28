@@ -44,7 +44,8 @@ export function App() {
   confRef.current = confidence;
   pausedRef.current = paused;
 
-  const camera = useCamera(cameraActive);
+  const cameraWanted = cameraActive && loadProgress.stage === "ready";
+  const camera = useCamera(cameraWanted);
 
   const initEngine = useCallback(async () => {
     if (!engineRef.current) {
@@ -67,8 +68,16 @@ export function App() {
     }
   }, []);
 
+  // Preload silently in the background once the landing page renders
   useEffect(() => {
-    if (cameraActive) {
+    const timer = window.setTimeout(() => {
+      void initEngine();
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [initEngine]);
+
+  useEffect(() => {
+    if (cameraActive && !engineRef.current?.isReady) {
       void initEngine();
     }
   }, [cameraActive, initEngine]);
@@ -95,7 +104,7 @@ export function App() {
 
   // Live camera detection loop (runs automatically on-device for smooth FPS)
   useEffect(() => {
-    if (!cameraActive || !camera.isReady) return;
+    if (!cameraWanted || !camera.isReady) return;
 
     let cancelled = false;
     let rafId = 0;
@@ -160,7 +169,7 @@ export function App() {
       cancelled = true;
       cancelAnimationFrame(rafId);
     };
-  }, [cameraActive, camera.isReady, camera.videoRef]);
+  }, [cameraWanted, camera.isReady, camera.videoRef]);
 
   const handleGoHome = useCallback(() => {
     setCameraActive(false);

@@ -96,20 +96,22 @@ export class OnDeviceEngine {
       const hasWebGpu = typeof navigator !== "undefined" && "gpu" in navigator;
       const candidateProviders: Array<"webgpu" | "wasm"> = hasWebGpu ? ["webgpu", "wasm"] : ["wasm"];
 
-      [this.objectLabels, this.gestureLabels] = await Promise.all([
+      const [objectLabels, gestureLabels, objectBytes, gestureBytes] = await Promise.all([
         loadLabels("/models/coco80.json", DEFAULT_COCO_LABELS),
         loadLabels("/models/hagrid18.json", DEFAULT_HAGRID_LABELS),
+        fetchModelBuffer(OBJECT_MODEL_URL, "YOLO11n model"),
+        fetchModelBuffer(GESTURE_MODEL_URL, "HaGRID YOLOX-Tiny model"),
       ]);
+      this.objectLabels = objectLabels;
+      this.gestureLabels = gestureLabels;
 
-      onProgress?.({ stage: "object", label: "Loading YOLO11n object model…", percent: 30 });
-      const objectBytes = await fetchModelBuffer(OBJECT_MODEL_URL, "YOLO11n model");
+      onProgress?.({ stage: "object", label: "Initializing detection…", percent: 55 });
       const objectLoaded = await this.createSessionWithFallback(ort, objectBytes, candidateProviders);
       this.objectSession = objectLoaded.session;
       this.provider = objectLoaded.provider;
       this.objectInputSize = inferSquareInputSize(this.objectSession, 416);
 
-      onProgress?.({ stage: "gesture", label: "Loading HaGRID YOLOX-Tiny gesture model…", percent: 68 });
-      const gestureBytes = await fetchModelBuffer(GESTURE_MODEL_URL, "HaGRID YOLOX-Tiny model");
+      onProgress?.({ stage: "gesture", label: "Almost ready…", percent: 82 });
       const gestureLoaded = await this.createSessionWithFallback(
         ort,
         gestureBytes,
