@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ControlBar } from "./components/ControlBar";
-import { DetectionStrip } from "./components/DetectionStrip";
 import { LandingPage } from "./components/LandingPage";
 import { ModelLoader } from "./components/ModelLoader";
 import { TopBar } from "./components/TopBar";
@@ -222,8 +221,6 @@ export function App() {
         onFlipCamera={camera.flipCamera}
         fps={fps}
       />
-
-      <DetectionStrip detections={filteredDetections} />
 
       {cameraActive && (
         <ModelLoader progress={loadProgress} onRetry={() => void initEngine()} />
